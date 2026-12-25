@@ -1,0 +1,167 @@
+# TLS HTTP CONNECT Proxy
+
+**English** | [Русский](README.ru.md)
+
+A small single-file HTTP proxy written with only the Python standard library. It accepts TLS connections from clients, authenticates them with HTTP Basic auth, and tunnels HTTPS via `CONNECT` (or optionally proxies plain HTTP).
+
+## Features
+
+- TLS on the client side (TLS 1.2+) using your certificate and key.
+- `CONNECT` tunnelling restricted to an explicit port allowlist (default: `443`).
+- Optional plain HTTP proxying (`PROXY_ALLOW_PLAIN=1`), restricted to port 80 and the allowlist.
+- HTTP Basic authentication with constant-time credential comparison.
+- Per-IP rate limiting of failed authentication attempts.
+- Activity-based idle timeout: an active tunnel is not cut off.
+- Connection limit, header size limit, connect timeout.
+- Automatic loading of a `.env` file from the current working directory (optional).
+- No third-party dependencies.
+
+## Requirements
+
+- Python 3.10 or newer.
+- A TLS certificate and private key in PEM format (e.g. Let's Encrypt).
+- A client that can connect to an HTTPS proxy (TLS to the proxy), for example `curl`.
+
+## Configuration
+
+Configuration is read from environment variables. A `.env` file in the current working directory is loaded automatically; variables already present in the environment take precedence.
+
+| Variable | Default | Description |
+|---|---|---|
+| `PROXY_HOST` | `0.0.0.0` | Bind address. |
+| `PROXY_PORT` | `8443` | Bind port. |
+| `PROXY_USER` | — (required) | Basic auth username. |
+| `PROXY_PASS` | — (required) | Basic auth password. |
+| `PROXY_TLS_CERT` | — (required) | Path to the TLS certificate chain (`fullchain.pem`). |
+| `PROXY_TLS_KEY` | — (required) | Path to the TLS private key (`privkey.pem`). |
+| `PROXY_ALLOWED_PORTS` | `443` | Comma-separated allowlist of ports for `CONNECT` (and non-80 plain HTTP). |
+| `PROXY_ALLOW_PLAIN` | `0` | Set to `1` to allow plain HTTP proxying (non-`CONNECT`). |
+| `PROXY_CONNECT_TIMEOUT` | `10` | Timeout in seconds for reading the request head and connecting to the upstream. |
+| `PROXY_IDLE_TIMEOUT` | `600` | Seconds of inactivity in both directions before a tunnel is closed. |
+| `PROXY_MAX_CONNS` | `256` | Maximum number of concurrent client connections. |
+| `PROXY_FAIL_WINDOW` | `60` | Window in seconds for counting failed auth attempts. |
+| `PROXY_FAIL_LIMIT` | `10` | Failed auth attempts per IP per window before temporary blocking. |
+| `PROXY_LOG_LEVEL` | `INFO` | Python logging level (`DEBUG`, `INFO`, `WARNING`, `ERROR`). |
+
+## Quick start
+
+```bash
+git clone git@github.com:ShadowUserNet/py-proxy-server.git
+cd py-proxy-server
+
+cp .example.env .env
+# Edit .env: set PROXY_USER, PROXY_PASS and certificate paths.
+# Generate a strong password:
+openssl rand -base64 32
+
+python3 server.py
+```
+
+`server.py` loads `.env` from the current working directory automatically. You can also pass variables explicitly:
+
+```bash
+set -a; . ./.env; set +a
+python3 server.py
+```
+
+### TLS certificate
+
+For production, point `PROXY_TLS_CERT` / `PROXY_TLS_KEY` at your certificate files, for example:
+
+```dotenv
+PROXY_TLS_CERT=/etc/letsencrypt/live/proxy.example.com/fullchain.pem
+PROXY_TLS_KEY=/etc/letsencrypt/live/proxy.example.com/privkey.pem
+```
+
+For a quick local test, create a self-signed certificate:
+
+```bash
+openssl req -x509 -newkey rsa:2048 -nodes \
+  -keyout key.pem -out cert.pem -days 365 \
+  -subj "/CN=localhost"
+```
+
+Then set:
+
+```dotenv
+PROXY_TLS_CERT=./cert.pem
+PROXY_TLS_KEY=./key.pem
+```
+
+## Client usage
+
+The proxy requires TLS from the client, so use an `https://` proxy URL. With `curl`:
+
+```bash
+curl -x https://user:password@proxy.example.com:8443 https://example.com/
+```
+
+For a self-signed proxy certificate, add `--proxy-insecure`:
+
+```bash
+curl -x https://user:password@localhost:8443 --proxy-insecure https://example.com/
+```
+
+If plain HTTP proxying is enabled (`PROXY_ALLOW_PLAIN=1`):
+
+```bash
+curl -x https://user:password@localhost:8443 --proxy-insecure http://example.com/
+```
+
+> Note: many applications only support `http://` proxy URLs. They cannot talk to this proxy directly unless they support TLS to the proxy (as `curl` does with `https://`).
+
+## Running as a service
+
+Example `systemd` unit (`/etc/systemd/system/py-proxy-server.service`):
+
+```ini
+[Unit]
+Description=TLS HTTP CONNECT Proxy
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=/opt/py-proxy-server
+ExecStart=/usr/bin/python3 /opt/py-proxy-server/server.py
+Restart=on-failure
+User=proxy
+Group=proxy
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Make sure the `proxy` user can read the certificate, private key, and `.env` file.
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now py-proxy-server
+```
+
+## Security notes
+
+- Basic auth credentials are protected only by the TLS connection. Do not expose the proxy without TLS.
+- Use a long random `PROXY_PASS`.
+- Keep `PROXY_ALLOWED_PORTS` as narrow as possible (default `443`).
+- Keep `PROXY_ALLOW_PLAIN=0` unless you really need plain HTTP proxying.
+- The proxy can connect to any host on allowed ports. If it is reachable by untrusted users, restrict egress with a firewall and consider blocking private/link-local addresses at the network level (SSRF risk).
+- Rate limiting is per client IP. Behind NAT all clients share one bucket; adjust `PROXY_FAIL_LIMIT` / `PROXY_FAIL_WINDOW`.
+- Logs include client IP and target host, but never credentials.
+- `.env`, certificates and private keys should not be committed (`.gitignore` covers `.env` and common key extensions).
+
+## Limitations
+
+- No HTTP/2, no UDP, no SOCKS.
+- No automatic certificate reload; restart the service after certificate renewal.
+- Plain HTTP forwarding forces `Connection: close` (no keep-alive/pipelining between clients).
+- No metrics endpoint or admin API.
+
+## Project layout
+
+```
+server.py        # proxy implementation
+.example.env     # example configuration
+README.md        # English documentation
+README.ru.md     # Russian documentation
+```
