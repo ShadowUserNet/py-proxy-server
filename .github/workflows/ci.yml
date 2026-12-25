@@ -3,7 +3,11 @@ name: Проверка
 on:
   push:
     branches: [main]
+    paths:
+      - "**/*.py"
   pull_request:
+    paths:
+      - "**/*.py"
 
 permissions:
   contents: read
