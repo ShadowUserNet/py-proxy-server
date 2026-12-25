@@ -218,6 +218,8 @@ deploy/certbot-deploy-hook.sh       # example certificate copy/reload hook
 .github/ISSUE_TEMPLATE/             # bug/feature issue forms (EN/RU)
 .github/pull_request_template.md    # pull request template (EN/RU)
 .github/workflows/ci.yml            # GitHub Actions CI
+.github/workflows/codeql.yml        # CodeQL workflow
+.github/codeql/codeql-config.yml    # CodeQL config (tests excluded)
 .github/dependabot.yml              # Dependabot configuration
 README.md                           # English documentation
 README.ru.md                        # Russian documentation
