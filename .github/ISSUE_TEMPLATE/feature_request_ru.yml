@@ -1,0 +1,37 @@
+name: Запрос функции
+description: Предложить идею или улучшение
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Спасибо за предложение улучшения! Опишите проблему и предлагаемое решение.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Проблема
+      description: Какую проблему вы хотите решить?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Предлагаемое решение
+      description: Как это должно работать?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Рассмотренные альтернативы
+      description: Какие альтернативные решения или обходные пути рассматривались?
+    validations:
+      required: false
+  - type: textarea
+    id: context
+    attributes:
+      label: Дополнительный контекст
+      description: Ссылки, примеры и другие детали.
+    validations:
+      required: false

@@ -201,17 +201,34 @@ The test requires `curl` and `openssl` (both are preinstalled on GitHub Actions 
 ## Project layout
 
 ```
-server.py                       # proxy implementation
-.example.env                    # example configuration
-requirements.txt                # no third-party dependencies
-tests/e2e.py                    # end-to-end test
-deploy/py-proxy-server.service  # example systemd unit
-deploy/certbot-deploy-hook.sh   # example certificate copy/reload hook
-.github/workflows/ci.yml        # GitHub Actions CI
-.github/dependabot.yml          # Dependabot configuration
-README.md                       # English documentation
-README.ru.md                    # Russian documentation
+server.py                           # proxy implementation
+.example.env                        # example configuration
+requirements.txt                    # no third-party dependencies
+tests/e2e.py                        # end-to-end test
+CODE_OF_CONDUCT.md                  # code of conduct (EN)
+CODE_OF_CONDUCT.ru.md               # code of conduct (RU)
+CONTRIBUTING.md                     # contribution guide (EN)
+CONTRIBUTING.ru.md                  # contribution guide (RU)
+SECURITY.md                         # security policy (EN)
+SECURITY.ru.md                      # security policy (RU)
+LICENSE                             # MIT license (EN)
+LICENSE.ru.md                       # MIT license translation (RU)
+deploy/py-proxy-server.service      # example systemd unit
+deploy/certbot-deploy-hook.sh       # example certificate copy/reload hook
+.github/ISSUE_TEMPLATE/             # bug/feature issue forms (EN/RU)
+.github/pull_request_template.md    # pull request template (EN/RU)
+.github/workflows/ci.yml            # GitHub Actions CI
+.github/dependabot.yml              # Dependabot configuration
+README.md                           # English documentation
+README.ru.md                        # Russian documentation
 ```
+
+## Community
+
+- [Contributing](CONTRIBUTING.md) ([Русский](CONTRIBUTING.ru.md))
+- [Code of Conduct](CODE_OF_CONDUCT.md) ([Русский](CODE_OF_CONDUCT.ru.md))
+- [Security Policy](SECURITY.md) ([Русский](SECURITY.ru.md))
+- [MIT License](LICENSE) ([Русский перевод](LICENSE.ru.md))
 
 ## Authors
 

@@ -201,17 +201,34 @@ python3 tests/e2e.py
 ## Структура проекта
 
 ```
-server.py                       # реализация прокси
-.example.env                    # пример конфигурации
-requirements.txt                # сторонних зависимостей нет
-tests/e2e.py                    # end-to-end тест
-deploy/py-proxy-server.service  # пример systemd unit
-deploy/certbot-deploy-hook.sh   # пример hook для копирования сертификатов
-.github/workflows/ci.yml        # GitHub Actions CI
-.github/dependabot.yml          # конфигурация Dependabot
-README.md                       # документация на английском
-README.ru.md                    # документация на русском
+server.py                           # реализация прокси
+.example.env                        # пример конфигурации
+requirements.txt                    # сторонних зависимостей нет
+tests/e2e.py                        # end-to-end тест
+CODE_OF_CONDUCT.md                  # кодекс поведения (EN)
+CODE_OF_CONDUCT.ru.md               # кодекс поведения (RU)
+CONTRIBUTING.md                     # руководство для контрибьюторов (EN)
+CONTRIBUTING.ru.md                  # руководство для контрибьюторов (RU)
+SECURITY.md                         # политика безопасности (EN)
+SECURITY.ru.md                      # политика безопасности (RU)
+LICENSE                             # лицензия MIT (EN)
+LICENSE.ru.md                       # перевод лицензии MIT (RU)
+deploy/py-proxy-server.service      # пример systemd unit
+deploy/certbot-deploy-hook.sh       # пример hook для копирования сертификатов
+.github/ISSUE_TEMPLATE/             # шаблоны issue (EN/RU)
+.github/pull_request_template.md    # шаблон pull request (EN/RU)
+.github/workflows/ci.yml            # GitHub Actions CI
+.github/dependabot.yml              # конфигурация Dependabot
+README.md                           # документация на английском
+README.ru.md                        # документация на русском
 ```
+
+## Сообщество
+
+- [Как внести вклад](CONTRIBUTING.ru.md) ([English](CONTRIBUTING.md))
+- [Кодекс поведения](CODE_OF_CONDUCT.ru.md) ([English](CODE_OF_CONDUCT.md))
+- [Политика безопасности](SECURITY.ru.md) ([English](SECURITY.md))
+- [Лицензия MIT](LICENSE) ([перевод на русский](LICENSE.ru.md))
 
 ## Авторы
 

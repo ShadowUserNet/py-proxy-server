@@ -1,0 +1,59 @@
+name: Баг-репорт
+description: Сообщить об ошибке или неожиданном поведении
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Спасибо, что сообщаете об ошибке! Заполните детали ниже.
+        Не сообщайте здесь об уязвимостях безопасности — см. SECURITY.ru.md.
+  - type: textarea
+    id: description
+    attributes:
+      label: Описание
+      description: Что произошло?
+      placeholder: Опишите ошибку...
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Шаги воспроизведения
+      placeholder: |
+        1. ...
+        2. ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Ожидаемое поведение
+      description: Что должно было произойти?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Версия / коммит
+      placeholder: "например, ce271ba"
+  - type: dropdown
+    id: os
+    attributes:
+      label: Операционная система
+      options:
+        - Linux
+        - macOS
+        - Windows
+        - Другая
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Логи / дополнительный контекст
+      description: Приложите логи или скриншоты.
+      render: shell
+    validations:
+      required: false
