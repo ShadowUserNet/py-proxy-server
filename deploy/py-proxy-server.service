@@ -1,0 +1,33 @@
+# Example systemd unit for py-proxy-server.
+#
+# Install:
+#   sudo cp deploy/py-proxy-server.service /etc/systemd/system/py-proxy-server.service
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now py-proxy-server
+#
+# Adjust paths and the service user if needed. The proxy runs as the
+# unprivileged "proxy" user and reads .env from its WorkingDirectory.
+
+[Unit]
+Description=TLS HTTP CONNECT Proxy
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=proxy
+Group=proxy
+WorkingDirectory=/opt/py-proxy-server
+ExecStart=/usr/bin/python3 /opt/py-proxy-server/server.py
+Environment=PYTHONUNBUFFERED=1
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+
+[Install]
+WantedBy=multi-user.target

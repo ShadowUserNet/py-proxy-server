@@ -90,53 +90,84 @@ PROXY_TLS_KEY=./key.pem
 
 ## Использование клиентом
 
-Прокси требует TLS от клиента, поэтому используйте `https://` в URL прокси. Пример с `curl`:
+Прокси требует TLS от клиента, поэтому используйте `https://` в URL прокси. В `curl` логин и пароль лучше передавать через `--proxy-user`, чтобы не возиться с URL-кодированием:
 
 ```bash
-curl -x https://user:password@proxy.example.com:8443 https://example.com/
+curl -x https://proxy.example.com:8443 \
+  --proxy-user 'user:password' \
+  https://example.com/
 ```
 
 Для самоподписанного сертификата прокси добавьте `--proxy-insecure`:
 
 ```bash
-curl -x https://user:password@localhost:8443 --proxy-insecure https://example.com/
+curl -x https://localhost:8443 --proxy-insecure \
+  --proxy-user 'user:password' \
+  https://example.com/
 ```
 
 Если включено проксирование обычного HTTP (`PROXY_ALLOW_PLAIN=1`):
 
 ```bash
-curl -x https://user:password@localhost:8443 --proxy-insecure http://example.com/
+curl -x https://localhost:8443 --proxy-insecure \
+  --proxy-user 'user:password' \
+  http://example.com/
 ```
 
-> Примечание: многие приложения поддерживают только `http://` proxy URL. Они не смогут работать с этим прокси напрямую, если не умеют TLS до прокси (как `curl` с `https://`).
+### Shadowrocket (iOS)
+
+Shadowrocket умеет работать с этим прокси как с HTTPS-прокси:
+
+1. Откройте Shadowrocket → **«Добавить сервер»**.
+2. Тип: **HTTPS** (в некоторых версиях — **HTTP** с включённым TLS).
+3. Адрес: `proxy.example.com`, порт: `8443`.
+4. Логин / пароль: значения `PROXY_USER` / `PROXY_PASS`.
+5. Включите TLS. Для самоподписанного сертификата разрешите небезопасные сертификаты (для продакшена не рекомендуется).
+6. Сохраните, выберите сервер активным и проверьте через `https://ifconfig.me` — должен вернуться IP вашего VPS.
+
+Названия пунктов могут отличаться в разных версиях Shadowrocket; главное — соединение с прокси должно идти по TLS и с Basic-аутентификацией.
+
+### Другие клиенты
+
+Клиенты, поддерживающие `https://` proxy URL, могут использовать прокси напрямую. Например, через переменные окружения:
+
+```bash
+export HTTPS_PROXY="https://user:password@proxy.example.com:8443"
+export NO_PROXY="localhost,127.0.0.1,::1"
+```
+
+Если в пароле есть символы, особые для URL, percent-кодируйте их или сгенерируйте hex-пароль (`openssl rand -hex 32`). Многие браузеры и простые приложения поддерживают только `http://` proxy URL и не смогут работать с этим прокси напрямую.
 
 ## Запуск как сервис
 
-Пример unit-файла `systemd` (`/etc/systemd/system/py-proxy-server.service`):
+Пример unit-файла `systemd` лежит в [`deploy/py-proxy-server.service`](deploy/py-proxy-server.service). Он запускает прокси от непривилегированного пользователя `proxy` с `WorkingDirectory=/opt/py-proxy-server` (поэтому `.env` загружается автоматически).
 
-```ini
-[Unit]
-Description=TLS HTTP CONNECT Proxy
-After=network-online.target
-Wants=network-online.target
-
-[Service]
-WorkingDirectory=/opt/py-proxy-server
-ExecStart=/usr/bin/python3 /opt/py-proxy-server/server.py
-Restart=on-failure
-User=proxy
-Group=proxy
-NoNewPrivileges=true
-
-[Install]
-WantedBy=multi-user.target
+```bash
+sudo cp deploy/py-proxy-server.service /etc/systemd/system/py-proxy-server.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now py-proxy-server
+sudo systemctl status py-proxy-server
 ```
 
 Убедитесь, что пользователь `proxy` может читать сертификат, приватный ключ и файл `.env`.
 
+## Продление сертификата
+
+`server.py` не перечитывает сертификат сам. Пример Certbot deploy-hook лежит в [`deploy/certbot-deploy-hook.sh`](deploy/certbot-deploy-hook.sh). Он копирует `fullchain.pem` и `privkey.pem` в `/opt/py-proxy-server/certs` с владельцем `proxy:proxy` и перезапускает сервис.
+
 ```bash
-sudo systemctl daemon-reload
-sudo systemctl enable --now py-proxy-server
+sudo install -m 755 deploy/certbot-deploy-hook.sh /usr/local/sbin/py-proxy-deploy-cert.sh
+# При необходимости поменяйте DOMAIN и пути в начале скрипта.
+sudo certbot certonly --standalone -d proxy.example.com \
+  --deploy-hook /usr/local/sbin/py-proxy-deploy-cert.sh
+```
+
+Если у вас уже есть wildcard-сертификат (например, выпущенный через DNS-01 или другим ACME-клиентом), не нужно выпускать новый: добавьте блок копирования и перезапуска из примера в ваш существующий renewal-скрипт. В скрипте также есть закомментированный пример копирования того же сертификата для Redis и перезагрузки nginx.
+
+Проверить продление:
+
+```bash
+sudo certbot renew --dry-run
 ```
 
 ## Безопасность
@@ -153,15 +184,22 @@ sudo systemctl enable --now py-proxy-server
 ## Ограничения
 
 - Нет HTTP/2, UDP, SOCKS.
-- Нет автоматической перезагрузки сертификата; после продления сертификата перезапустите сервис.
+- Нет автоматической перезагрузки сертификата; используйте deploy-hook (см. выше) или перезапустите сервис после продления.
 - При пересылке обычного HTTP принудительно ставится `Connection: close` (нет keep-alive/pipelining между клиентами).
 - Нет метрик и административного API.
 
 ## Структура проекта
 
 ```
-server.py        # реализация прокси
-.example.env     # пример конфигурации
-README.md        # документация на английском
-README.ru.md     # документация на русском
+server.py                       # реализация прокси
+.example.env                    # пример конфигурации
+deploy/py-proxy-server.service  # пример systemd unit
+deploy/certbot-deploy-hook.sh   # пример hook для копирования сертификатов
+README.md                       # документация на английском
+README.ru.md                    # документация на русском
 ```
+
+## Авторы
+
+- Автор: DeepSeek V4.1 Flash (модель `deepseek/deepseek-v4.1-flash-1214`)
+- Критик: владелец репозитория

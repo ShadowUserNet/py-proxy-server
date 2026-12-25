@@ -90,53 +90,84 @@ PROXY_TLS_KEY=./key.pem
 
 ## Client usage
 
-The proxy requires TLS from the client, so use an `https://` proxy URL. With `curl`:
+The proxy requires TLS from the client, so use an `https://` proxy URL. With `curl`, pass the credentials via `--proxy-user` to avoid URL-encoding issues:
 
 ```bash
-curl -x https://user:password@proxy.example.com:8443 https://example.com/
+curl -x https://proxy.example.com:8443 \
+  --proxy-user 'user:password' \
+  https://example.com/
 ```
 
 For a self-signed proxy certificate, add `--proxy-insecure`:
 
 ```bash
-curl -x https://user:password@localhost:8443 --proxy-insecure https://example.com/
+curl -x https://localhost:8443 --proxy-insecure \
+  --proxy-user 'user:password' \
+  https://example.com/
 ```
 
 If plain HTTP proxying is enabled (`PROXY_ALLOW_PLAIN=1`):
 
 ```bash
-curl -x https://user:password@localhost:8443 --proxy-insecure http://example.com/
+curl -x https://localhost:8443 --proxy-insecure \
+  --proxy-user 'user:password' \
+  http://example.com/
 ```
 
-> Note: many applications only support `http://` proxy URLs. They cannot talk to this proxy directly unless they support TLS to the proxy (as `curl` does with `https://`).
+### Shadowrocket (iOS)
+
+Shadowrocket can use this proxy as an HTTPS proxy:
+
+1. Open Shadowrocket → **Add Server**.
+2. Type: **HTTPS** (in some versions: **HTTP** with TLS enabled).
+3. Host: `proxy.example.com`, Port: `8443`.
+4. Username / Password: the values from `PROXY_USER` / `PROXY_PASS`.
+5. Enable TLS. For a self-signed certificate, allow insecure certificates (not recommended for production).
+6. Save, select the server as the active proxy, and test with `https://ifconfig.me` — the returned IP should be your VPS IP.
+
+UI labels vary between Shadowrocket versions; the important part is that the connection to the proxy uses TLS and Basic auth.
+
+### Other clients
+
+Clients that support `https://` proxy URLs can use the proxy directly. For example, with environment variables:
+
+```bash
+export HTTPS_PROXY="https://user:password@proxy.example.com:8443"
+export NO_PROXY="localhost,127.0.0.1,::1"
+```
+
+If the password contains characters that are special in URLs, percent-encode it or generate a hex password (`openssl rand -hex 32`). Many browsers and simple applications only support `http://` proxy URLs and cannot talk to this proxy directly.
 
 ## Running as a service
 
-Example `systemd` unit (`/etc/systemd/system/py-proxy-server.service`):
+An example `systemd` unit is provided in [`deploy/py-proxy-server.service`](deploy/py-proxy-server.service). It runs the proxy as the unprivileged `proxy` user with `WorkingDirectory=/opt/py-proxy-server` (so `.env` is loaded automatically).
 
-```ini
-[Unit]
-Description=TLS HTTP CONNECT Proxy
-After=network-online.target
-Wants=network-online.target
-
-[Service]
-WorkingDirectory=/opt/py-proxy-server
-ExecStart=/usr/bin/python3 /opt/py-proxy-server/server.py
-Restart=on-failure
-User=proxy
-Group=proxy
-NoNewPrivileges=true
-
-[Install]
-WantedBy=multi-user.target
+```bash
+sudo cp deploy/py-proxy-server.service /etc/systemd/system/py-proxy-server.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now py-proxy-server
+sudo systemctl status py-proxy-server
 ```
 
 Make sure the `proxy` user can read the certificate, private key, and `.env` file.
 
+## Certificate renewal
+
+`server.py` does not reload certificates on its own. An example Certbot deploy hook is provided in [`deploy/certbot-deploy-hook.sh`](deploy/certbot-deploy-hook.sh). It copies `fullchain.pem` and `privkey.pem` into `/opt/py-proxy-server/certs` owned by `proxy:proxy` and restarts the service.
+
 ```bash
-sudo systemctl daemon-reload
-sudo systemctl enable --now py-proxy-server
+sudo install -m 755 deploy/certbot-deploy-hook.sh /usr/local/sbin/py-proxy-deploy-cert.sh
+# Set DOMAIN and paths at the top of the script if needed.
+sudo certbot certonly --standalone -d proxy.example.com \
+  --deploy-hook /usr/local/sbin/py-proxy-deploy-cert.sh
+```
+
+If you already have a wildcard certificate issued via DNS-01 (or another ACME client), do not issue a new certificate: add the copy/restart block from the example script to your existing renewal hook. The script also contains a commented example for copying the same certificate for Redis and reloading nginx.
+
+Test renewal with:
+
+```bash
+sudo certbot renew --dry-run
 ```
 
 ## Security notes
@@ -153,15 +184,22 @@ sudo systemctl enable --now py-proxy-server
 ## Limitations
 
 - No HTTP/2, no UDP, no SOCKS.
-- No automatic certificate reload; restart the service after certificate renewal.
+- No automatic certificate reload; use the deploy hook (see above) or restart the service after certificate renewal.
 - Plain HTTP forwarding forces `Connection: close` (no keep-alive/pipelining between clients).
 - No metrics endpoint or admin API.
 
 ## Project layout
 
 ```
-server.py        # proxy implementation
-.example.env     # example configuration
-README.md        # English documentation
-README.ru.md     # Russian documentation
+server.py                       # proxy implementation
+.example.env                    # example configuration
+deploy/py-proxy-server.service  # example systemd unit
+deploy/certbot-deploy-hook.sh   # example certificate copy/reload hook
+README.md                       # English documentation
+README.ru.md                    # Russian documentation
 ```
+
+## Authors
+
+- Author: DeepSeek V4.1 Flash (model `deepseek/deepseek-v4.1-flash-1214`)
+- Critic: repository owner
