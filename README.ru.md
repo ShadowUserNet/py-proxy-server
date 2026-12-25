@@ -188,13 +188,27 @@ sudo certbot renew --dry-run
 - При пересылке обычного HTTP принудительно ставится `Connection: close` (нет keep-alive/pipelining между клиентами).
 - Нет метрик и административного API.
 
+## Тестирование
+
+В репозитории есть e2e-тест, который поднимает локальный TLS-прокси и проверяет Basic auth, plain HTTP GET/POST, CONNECT и idle timeout:
+
+```bash
+python3 tests/e2e.py
+```
+
+Для теста нужны `curl` и `openssl` (оба есть на `ubuntu-latest` в GitHub Actions). Сторонних Python-зависимостей нет; `requirements.txt` намеренно пустой. CI-конфигурация лежит в `.github/workflows/ci.yml`.
+
 ## Структура проекта
 
 ```
 server.py                       # реализация прокси
 .example.env                    # пример конфигурации
+requirements.txt                # сторонних зависимостей нет
+tests/e2e.py                    # end-to-end тест
 deploy/py-proxy-server.service  # пример systemd unit
 deploy/certbot-deploy-hook.sh   # пример hook для копирования сертификатов
+.github/workflows/ci.yml        # GitHub Actions CI
+.github/dependabot.yml          # конфигурация Dependabot
 README.md                       # документация на английском
 README.ru.md                    # документация на русском
 ```

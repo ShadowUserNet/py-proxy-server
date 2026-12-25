@@ -1,0 +1,4 @@
+# py-proxy-server uses only the Python standard library.
+# There are no third-party runtime dependencies.
+# The e2e test additionally requires the system tools `curl` and `openssl`
+# (both are preinstalled on GitHub Actions ubuntu-latest runners).

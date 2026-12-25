@@ -188,13 +188,27 @@ sudo certbot renew --dry-run
 - Plain HTTP forwarding forces `Connection: close` (no keep-alive/pipelining between clients).
 - No metrics endpoint or admin API.
 
+## Testing
+
+The repository contains an end-to-end test that starts a local TLS proxy and exercises Basic auth, plain HTTP GET/POST, CONNECT, and idle timeouts:
+
+```bash
+python3 tests/e2e.py
+```
+
+The test requires `curl` and `openssl` (both are preinstalled on GitHub Actions `ubuntu-latest`). There are no third-party Python dependencies; `requirements.txt` is intentionally empty. The CI workflow is in `.github/workflows/ci.yml`.
+
 ## Project layout
 
 ```
 server.py                       # proxy implementation
 .example.env                    # example configuration
+requirements.txt                # no third-party dependencies
+tests/e2e.py                    # end-to-end test
 deploy/py-proxy-server.service  # example systemd unit
 deploy/certbot-deploy-hook.sh   # example certificate copy/reload hook
+.github/workflows/ci.yml        # GitHub Actions CI
+.github/dependabot.yml          # Dependabot configuration
 README.md                       # English documentation
 README.ru.md                    # Russian documentation
 ```
